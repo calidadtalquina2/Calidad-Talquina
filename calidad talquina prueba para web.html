@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calidad Talquina</title>
+    <!-- Tailwind CSS desde CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --day-bg: #87CEFA; /* Azul cielo */
+            --night-bg: #01012C; /* Azul noche profundo */
+            --day-text: #2C2C2E;
+            --night-text: #FFFFFF;
+            --accent-color: #FF6347; /* Rojo anaranjado */
+            --forecast-day-bg: #E0FFFF;
+            --forecast-night-bg: #483D8B;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 1s ease-in-out;
+        }
+
+        /* Animaciones para el tema principal */
+        .sun {
+            animation: moveSun 20s linear infinite;
+        }
+
+        .moon {
+            animation: moveMoon 20s linear infinite;
+        }
+
+        .cloud {
+            animation: moveClouds 40s linear infinite;
+        }
+
+        .star {
+            animation: twinkle 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes moveSun {
+            0% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(20px) rotate(10deg); }
+            100% { transform: translateY(0) rotate(0deg); }
+        }
+
+        @keyframes moveMoon {
+            0% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(15px) rotate(-10deg); }
+            100% { transform: translateY(0) rotate(0deg); }
+        }
+        
+        @keyframes moveClouds {
+            0% { transform: translateX(150%); }
+            100% { transform: translateX(-150%); }
+        }
+
+        @keyframes twinkle {
+            from { opacity: 0.2; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1.2); }
+        }
+
+        /* Estilos específicos para el día/noche */
+        .theme-day #day-animation { display: block; }
+        .theme-day #night-animation { display: none; }
+        .theme-night #day-animation { display: none; }
+        .theme-night #night-animation { display: block; }
+
+        /* Estilo para los botones */
+        .btn {
+            transition: all 0.3s ease-in-out;
+            border-radius: 9999px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px rgba(0, 0, 0, 0.15);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #fff;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Estilos para el banner de alerta de sismo a pantalla completa */
+        #seismic-alert-overlay, #seismic-tips-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            display: none; /* Se cambia a flex con JS */
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            animation: fadeIn 0.5s ease-in-out;
+            padding: 2rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        #seismic-alert-content, #seismic-tips-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            max-width: 90%;
+            max-height: 90%;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        /* Estilo para el botón de cerrar */
+        .close-btn {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 2.5rem;
+            height: 2.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .close-btn:hover {
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+        /* Animación de lluvia */
+        .rain {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 5;
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+        }
+        
+        .rain.active {
+            opacity: 1;
+        }
+
+        .drop {
+            position: absolute;
+            bottom: 100%;
+            width: 2px;
+            height: 80px;
+            background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0.5));
+            animation: drop 0.5s linear infinite;
+        }
+
+        @keyframes drop {
+            0% { transform: translateY(0vh); }
+            100% { transform: translateY(110vh); }
+        }
+        
+        /* Estilos del selector de ciudad según el tema */
+        .theme-day #city-selector {
+            background-color: white;
+            color: black;
+        }
+
+        .theme-night #city-selector {
+            background-color: rgba(0, 0, 0, 0.4);
+            color: white;
+        }
+        
+        /* Estilos para las opciones del selector en la noche */
+        .theme-night #city-selector option {
+            background-color: #2C2C2E;
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+    
+    <!-- Contenedor principal que gestiona las vistas -->
+    <div class="w-full max-w-lg">
+
+        <!-- Pantalla de bienvenida con animación dual -->
+        <div id="welcome-screen" class="rounded-2xl shadow-xl p-8 relative overflow-hidden flex flex-col items-center justify-center text-center h-[600px]">
+            
+            <!-- Contenedor del fondo animado -->
+            <div class="absolute inset-0 z-0 flex">
+                <!-- Mitad izquierda (Día) -->
+                <div class="flex-1 relative overflow-hidden bg-sky-300">
+                    <!-- Sol -->
+                    <div class="sun w-24 h-24 rounded-full bg-yellow-400 absolute top-12 right-12 opacity-80"></div>
+                    <!-- Nubes -->
+                    <div class="cloud w-24 h-12 bg-white rounded-full absolute top-20 opacity-80" style="left: 10%; animation-duration: 45s;"></div>
+                    <div class="cloud w-32 h-16 bg-white rounded-full absolute top-24 opacity-60" style="left: 60%; animation-duration: 35s;"></div>
+                    <div class="cloud w-28 h-14 bg-white rounded-full absolute top-16 opacity-70" style="left: 35%; animation-duration: 55s;"></div>
+                </div>
+                
+                <!-- Mitad derecha (Noche) -->
+                <div class="flex-1 relative overflow-hidden bg-indigo-950">
+                    <!-- Luna -->
+                    <div class="moon w-24 h-24 rounded-full bg-gray-200 absolute top-12 left-12 opacity-90"></div>
+                    <!-- Estrellas -->
+                    <div class="star absolute w-1 h-1 bg-white rounded-full" style="top: 20%; left: 30%; animation-delay: 0s;"></div>
+                    <div class="star absolute w-2 h-2 bg-white rounded-full" style="top: 15%; left: 50%; animation-delay: 0.5s;"></div>
+                    <div class="star absolute w-1 h-1 bg-white rounded-full" style="top: 50%; left: 70%; animation-delay: 1s;"></div>
+                    <div class="star absolute w-1 h-1 bg-white rounded-full" style="top: 60%; left: 20%; animation-delay: 1.5s;"></div>
+                    <div class="star absolute w-2 h-2 bg-white rounded-full" style="top: 80%; left: 85%; animation-delay: 0.2s;"></div>
+                    <div class="star absolute w-1 h-1 bg-white rounded-full" style="top: 40%; left: 45%; animation-delay: 0.8s;"></div>
+                </div>
+            </div>
+
+            <!-- Contenido de la bienvenida -->
+            <div class="relative z-10 text-center flex flex-col items-center justify-center h-full p-4 bg-black bg-opacity-20 rounded-2xl">
+                <h1 class="text-4xl md:text-5xl font-bold mb-8 text-white" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">Calidad Talquina</h1>
+                <button id="enter-button" class="btn py-3 px-8 text-lg font-bold bg-sky-400 text-white hover:bg-sky-500">
+                    Ver Clima
+                </button>
+            </div>
+        </div>
+
+        <!-- Pantalla de Carga -->
+        <div id="loading-screen" class="fixed inset-0 z-50 bg-sky-400 flex flex-col items-center justify-center hidden">
+            <div class="spinner border-t-white"></div>
+            <p class="mt-4 text-white font-semibold">Obteniendo datos...</p>
+        </div>
+
+        <!-- Contenedor principal de la aplicación del clima (oculto por defecto) -->
+        <div id="main-app" class="w-full rounded-2xl shadow-xl p-8 relative overflow-hidden transition-colors duration-1000 hidden">
+            
+            <!-- Animaciones de fondo -->
+            <div id="day-animation" class="absolute inset-0 z-0 overflow-hidden">
+                <div class="sun w-20 h-20 rounded-full bg-yellow-400 absolute top-10 right-10 opacity-70"></div>
+                <div class="cloud w-24 h-12 bg-white rounded-full absolute top-20 opacity-80" style="animation-duration: 45s;"></div>
+                <div class="cloud w-32 h-16 bg-white rounded-full absolute top-24 opacity-60" style="animation-duration: 35s;"></div>
+                <div class="cloud w-28 h-14 bg-white rounded-full absolute top-16 opacity-70" style="animation-duration: 55s;"></div>
+            </div>
+
+            <div id="night-animation" class="absolute inset-0 z-0 overflow-hidden">
+                <div class="moon w-20 h-20 rounded-full bg-gray-200 absolute top-10 right-10 opacity-80"></div>
+                <div class="star absolute w-1 h-1 bg-white rounded-full" style="top: 20%; left: 30%; animation-delay: 0s;"></div>
+                <div class="star absolute w-2 h-2 bg-white rounded-full" style="top: 15%; left: 50%; animation-delay: 0.5s;"></div>
+                <div class="star absolute w-1 h-1 bg-white rounded-full" style="top: 50%; left: 70%; animation-delay: 1s;"></div>
+                <div class="star absolute w-1 h-1 bg-white rounded-full" style="top: 60%; left: 20%; animation-delay: 1.5s;"></div>
+                <div class="star absolute w-2 h-2 bg-white rounded-full" style="top: 80%; left: 85%; animation-delay: 0.2s;"></div>
+                <div class="star absolute w-1 h-1 bg-white rounded-full" style="top: 40%; left: 45%; animation-delay: 0.8s;"></div>
+            </div>
+            
+            <!-- Contenedor para la animación de lluvia -->
+            <div id="rain-animation" class="rain"></div>
+
+            <!-- Contenido de la UI -->
+            <div class="relative z-10 flex flex-col items-center text-center">
+                <!-- Selector de Ciudad -->
+                <select id="city-selector" class="mb-4 p-2 rounded-lg bg-white bg-opacity-30 font-semibold focus:outline-none focus:ring-2 focus:ring-white">
+                    <option value="Santiago,cl">Santiago de Chile 🇨🇱</option>
+                    <option value="Talca,cl" selected>Talca, Chile 🇨🇱</option>
+                    <option value="Curico,cl">Curicó, Chile 🇨🇱</option>
+                    <option value="Linares,cl">Linares, Chile 🇨🇱</option>
+                    <option value="Cauquenes,cl">Cauquenes, Chile 🇨🇱</option>
+                    <option value="Constitucion,cl">Constitución, Chile 🇨🇱</option>
+                    <option value="Parral,cl">Parral, Chile 🇨🇱</option>
+                    <option value="Concepcion,cl">Concepción, Chile 🇨🇱</option>
+                    <option value="Valparaiso,cl">Valparaíso, Chile 🇨🇱</option>
+                    <option value="Washington,us">Washington D.C., EEUU 🇺🇸</option>
+                    <option value="Buenos Aires,ar">Buenos Aires, Argentina 🇦🇷</option>
+                    <option value="Montevideo,uy">Montevideo, Uruguay 🇺🇾</option>
+                    <option value="Lima,pe">Lima, Perú 🇵🇪</option>
+                    <option value="Rio de Janeiro,br">Río de Janeiro, Brasil 🇧🇷</option>
+                </select>
+                
+                <!-- Se eliminó el contenedor del input de "Otra ciudad" -->
+                
+                <!-- Fecha y Hora -->
+                <div class="text-xs font-semibold mb-2" id="current-datetime"></div>
+                <h1 class="text-4xl md:text-5xl font-bold" id="location-name"></h1>
+                <p class="text-7xl md:text-8xl my-4 font-extralight" id="temperature"></p>
+                <p class="text-xl md:text-2xl font-semibold mb-6" id="weather-description"></p>
+                
+                <hr class="w-full border-t border-gray-400 my-4 opacity-50">
+                
+                <!-- Detalles del clima -->
+                <div class="flex flex-col md:flex-row justify-around items-center w-full text-sm font-medium">
+                    <div class="mb-2 md:mb-0" id="humidity"></div>
+                    <div class="mb-2 md:mb-0" id="wind"></div>
+                    <div class="mb-2 md:mb-0" id="feels-like"></div>
+                </div>
+                
+                <hr class="w-full border-t border-gray-400 my-4 opacity-50">
+                
+                <!-- Pronóstico -->
+                <div class="grid grid-cols-4 gap-4 w-full text-center mt-4" id="forecast-container">
+                    <!-- Se poblará dinámicamente -->
+                </div>
+
+                <!-- Contenedor para botones de acción -->
+                <div class="flex flex-col md:flex-row gap-4 w-full justify-center items-center mt-8">
+                    <button id="update-button" class="btn py-3 px-8 text-lg font-bold">
+                        Actualizar
+                    </button>
+                    <button id="gemini-button" class="btn py-3 px-8 text-lg font-bold flex items-center justify-center">
+                        <span id="gemini-button-text">Sugerencias IA ✨</span>
+                        <div id="gemini-spinner" class="spinner ml-2 hidden"></div>
+                    </button>
+                </div>
+
+                <!-- Botón para la calidad del aire -->
+                <button id="air-quality-button" class="btn py-3 px-8 text-lg font-bold mt-4">
+                    Ver Calidad del Aire 💨
+                </button>
+                
+                <!-- Contenedor para las sugerencias de la IA -->
+                <div id="suggestions-container" class="mt-8 w-full p-4 bg-white bg-opacity-20 rounded-xl hidden text-left">
+                    <h2 class="text-xl font-bold mb-2">Sugerencias de Actividades</h2>
+                    <ul id="suggestions-list" class="list-disc list-inside space-y-1">
+                        <!-- Se poblará dinámicamente con la IA -->
+                    </ul>
+                </div>
+
+                <!-- Contenedor para la calidad del aire -->
+                <div id="air-quality-container" class="mt-8 w-full p-4 rounded-xl hidden text-left flex flex-col items-center justify-center">
+                    <h2 class="text-xl font-bold mb-2">Calidad del Aire</h2>
+                    <p id="aqi-value" class="text-2xl font-bold p-4 rounded-lg"></p>
+                    <p id="aqi-description" class="text-lg font-semibold mt-2"></p>
+                    <!-- Nuevo elemento para el pronóstico de calidad del aire -->
+                    <p id="aqi-forecast" class="text-sm mt-2 font-medium italic"></p>
+                </div>
+
+                <!-- Mensaje de error -->
+                <div id="error-message" class="mt-4 text-sm font-semibold text-red-500 hidden"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Alerta de Sismo (Overlay) -->
+    <div id="seismic-alert-overlay" class="flex-col">
+        <div id="seismic-alert-content">
+            <!-- Botón de cerrar la alerta de sismo -->
+            <button id="close-seismic-alert-button" class="close-btn">&times;</button>
+            <div class="text-8xl md:text-9xl mb-4 animate-pulse">⚠️</div>
+            <h2 class="text-3xl md:text-4xl font-bold mb-2">¡Sismo detectado!</h2>
+            <p id="seismic-message" class="text-xl md:text-2xl font-semibold mb-6"></p>
+            <button id="show-safety-tips-button" class="btn bg-yellow-500 text-white font-bold py-2 px-6 rounded-lg shadow-lg">Ver Consejos</button>
+        </div>
+    </div>
+
+    <!-- Pantalla de Consejos de Seguridad (Overlay) -->
+    <div id="seismic-tips-overlay" class="flex-col">
+        <div id="seismic-tips-content">
+            <h2 class="text-3xl md:text-4xl font-bold mb-4">Consejos de Seguridad ⚠️</h2>
+            <ul id="safety-tips-list" class="text-lg md:text-xl text-left list-disc list-inside space-y-4">
+                <!-- Los tips se llenarán dinámicamente -->
+            </ul>
+            <button id="close-seismic-tips" class="btn bg-white text-gray-800 font-bold py-2 px-6 rounded-lg shadow-lg mt-8">
+                Volver a la aplicación
+            </button>
+        </div>
+    </div>
+
+    <!-- Elemento de audio para la alerta de sismo -->
+    <!-- Por razones de seguridad del sandbox, no se pueden cargar archivos externos. -->
+    <!-- Para que la alarma suene, debes reemplazar la ruta "your_alarm_sound.mp3" con la ruta a un archivo de sonido local. -->
+    <audio id="seismic-alarm-sound" loop>
+        <!-- Aquí debes poner el origen de tu archivo de sonido -->
+        <!-- <source src="your_alarm_sound.mp3" type="audio/mpeg"> -->
+        Tu navegador no soporta el elemento de audio.
+    </audio>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- CONFIGURACIÓN ---
+            // IMPORTANTE: Para un proyecto real, esta clave NUNCA debe estar aquí. 
+            // Debe manejarse en un backend para seguridad.
+            const WEATHER_API_KEY = "c8852ec5c26a414f93310615252108";
+            const WEATHER_API_URL = "https://api.weatherapi.com/v1";
+            const SEISMIC_API_URL = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_hour.geojson";
+
+            // --- SELECTORES DEL DOM ---
+            const welcomeScreen = document.getElementById('welcome-screen');
+            const loadingScreen = document.getElementById('loading-screen');
+            const enterButton = document.getElementById('enter-button');
+            const mainApp = document.getElementById('main-app');
+            const citySelector = document.getElementById('city-selector');
+            // Se eliminaron los selectores para la funcionalidad de "Otra ciudad"
+            const updateButton = document.getElementById('update-button');
+            const geminiButton = document.getElementById('gemini-button');
+            const geminiButtonText = document.getElementById('gemini-button-text');
+            const geminiSpinner = document.getElementById('gemini-spinner');
+            const currentDatetime = document.getElementById('current-datetime');
+            const errorMessageDiv = document.getElementById('error-message');
+            const suggestionsContainer = document.getElementById('suggestions-container');
+            const suggestionsList = document.getElementById('suggestions-list');
+            const rainAnimationContainer = document.getElementById('rain-animation');
+            const seismicAlertOverlay = document.getElementById('seismic-alert-overlay');
+            const seismicMessage = document.getElementById('seismic-message');
+            const showSafetyTipsButton = document.getElementById('show-safety-tips-button');
+            const seismicTipsOverlay = document.getElementById('seismic-tips-overlay');
+            const safetyTipsList = document.getElementById('safety-tips-list');
+            const closeSeismicTipsButton = document.getElementById('close-seismic-tips');
+            // Nuevo selector para el botón de cerrar la alerta
+            const closeSeismicAlertButton = document.getElementById('close-seismic-alert-button');
+            // Nuevo selector para el audio de la alarma
+            const seismicAlarmSound = document.getElementById('seismic-alarm-sound');
+            const locationName = document.getElementById('location-name');
+            const temperature = document.getElementById('temperature');
+            const weatherDescription = document.getElementById('weather-description');
+            const humidity = document.getElementById('humidity');
+            const wind = document.getElementById('wind');
+            const feelsLike = document.getElementById('feels-like');
+            const forecastContainer = document.getElementById('forecast-container');
+            const airQualityButton = document.getElementById('air-quality-button');
+            const airQualityContainer = document.getElementById('air-quality-container');
+            const aqiValueEl = document.getElementById('aqi-value');
+            const aqiDescriptionEl = document.getElementById('aqi-description');
+            // Nuevo selector para el pronóstico de calidad del aire
+            const aqiForecastEl = document.getElementById('aqi-forecast');
+
+
+            // --- DATOS Y ESTADO DE LA APP ---
+            const dayColors = { bg: 'bg-sky-400', text: 'text-gray-800', forecast: 'bg-sky-200' };
+            const nightColors = { bg: 'bg-indigo-950', text: 'text-gray-100', forecast: 'bg-indigo-900' };
+            const weatherIcons = { 1000: '☀️', 1003: '🌤️', 1006: '☁️', 1009: '☁️', 1030: '🌫️', 1063: '🌦️', 1066: '🌨️', 1069: '🌦️', 1072: '🥶', 1087: '⛈️', 1114: '🌨️', 1117: ' Blizzard', 1135: '🌫️', 1147: '🥶', 1150: '💧', 1153: '💧', 1168: '🥶', 1171: '🥶', 1180: '🌦️', 1183: '🌧️', 1186: '🌧️', 1189: '🌧️', 1192: '🌧️', 1195: '🌧️', 1198: '🥶', 1201: '🥶', 1204: '🌨️', 1207: '🌨️', 1210: '🌨️', 1213: '🌨️', 1216: '🌨️', 1219: '🌨️', 1222: '🌨️', 1225: '🌨️', 1237: '🥶', 1240: '🌧️', 1243: '🌧️', 1246: '🌧️', 1249: '🥶', 1252: '🥶', 1255: '🌨️', 1258: '🌨️', 1261: '🥶', 1264: '🥶', 1273: '⛈️', 1276: '⛈️', 1279: '⛈️', 1282: '⛈️' };
+            const rainCodes = [1063, 1069, 1072, 1150, 1153, 1168, 1171, 1180, 1183, 1186, 1189, 1192, 1195, 1198, 1201, 1240, 1243, 1246, 1249, 1252, 1273, 1276];
+            let currentWeatherData = null;
+            let timeInterval = null;
+
+            // --- FUNCIONES DE API ---
+            async function fetchWeatherData(city) {
+                if (!WEATHER_API_KEY) {
+                    showError("Error: La clave de API de WeatherAPI.com es necesaria.");
+                    return Promise.reject("API key not found.");
+                }
+                hideError();
+                const url = `${WEATHER_API_URL}/forecast.json?key=${WEATHER_API_KEY}&q=${city}&days=5&lang=es&aqi=yes`;
+                try {
+                    const response = await fetch(url);
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.error.message);
+                    }
+                    const data = await response.json();
+                    currentWeatherData = data;
+                    updateUI(data);
+                    return data;
+                } catch (error) {
+                    console.error("Error fetching weather data:", error);
+                    showError(`Error: ${error.message}. Verifica la ciudad o tu clave de API.`);
+                    return Promise.reject(error);
+                }
+            }
+
+            async function fetchSeismicData() {
+                try {
+                    const response = await fetch(SEISMIC_API_URL);
+                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                    const data = await response.json();
+                    const latestQuake = data.features[0];
+                    
+                    if (latestQuake && latestQuake.properties.mag >= 4.0) {
+                        const { mag, place, time } = latestQuake.properties;
+                        seismicMessage.textContent = `Magnitud: ${mag.toFixed(1)}\nUbicación: ${place}`;
+                        seismicAlertOverlay.style.display = 'flex';
+                        mainApp.classList.add('hidden');
+                        
+                        // Reproduce la alarma si está disponible
+                        seismicAlarmSound.play();
+                    }
+                } catch (error) {
+                    console.error("Error fetching seismic data:", error);
+                }
+            }
+
+            // --- FUNCIONES DE UI ---
+            function updateUI(data) {
+                const { current, location, forecast } = data;
+                const forecastDay = forecast.forecastday[0];
+                const sunrise = new Date(`${location.localtime.split(' ')[0]} ${forecastDay.astro.sunrise}`);
+                const sunset = new Date(`${location.localtime.split(' ')[0]} ${forecastDay.astro.sunset}`);
+                const isDay = new Date() > sunrise && new Date() < sunset;
+
+                updateTheme(isDay);
+                updateTime(location.localtime);
+                
+                if (rainCodes.includes(current.condition.code)) {
+                    startRainAnimation(current.precip_mm);
+                } else {
+                    stopRainAnimation();
+                }
+
+                locationName.textContent = location.name;
+                temperature.textContent = `${Math.round(current.temp_c)}°C`;
+                weatherDescription.textContent = current.condition.text;
+                humidity.textContent = `Humedad: ${current.humidity}%`;
+                wind.textContent = `Viento: ${Math.round(current.wind_kph)} km/h`;
+                feelsLike.textContent = `Sensación: ${Math.round(current.feelslike_c)}°C`;
+                
+                updateForecastUI(forecast.forecastday, isDay);
+                updateAirQualityUI(current.air_quality);
+            }
+
+            function updateTheme(isDay) {
+                const theme = isDay ? 'theme-day' : 'theme-night';
+                const colors = isDay ? dayColors : nightColors;
+                document.body.className = `min-h-screen flex items-center justify-center p-4 ${theme}`;
+                mainApp.classList.remove(dayColors.bg, nightColors.bg, dayColors.text, nightColors.text);
+                mainApp.classList.add(colors.bg, colors.text);
+            }
+
+            function updateTime(localtime) {
+                if (timeInterval) clearInterval(timeInterval);
+                let now = new Date(localtime);
+                const update = () => {
+                    now.setSeconds(now.getSeconds() + 1);
+                    currentDatetime.textContent = now.toLocaleDateString('es-ES', {
+                        weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'
+                    });
+                };
+                update();
+                timeInterval = setInterval(update, 1000);
+            }
+            
+            function updateForecastUI(forecastDays, isDay) {
+                forecastContainer.innerHTML = '';
+                for (let i = 1; i < 5; i++) {
+                    const dayData = forecastDays[i];
+                    const date = new Date(dayData.date);
+                    const dayName = date.toLocaleDateString('es-ES', { weekday: 'short' }).toUpperCase().replace('.', '');
+                    const icon = weatherIcons[dayData.day.condition.code] || '❔';
+                    const tempMax = Math.round(dayData.day.maxtemp_c);
+                    const tempMin = Math.round(dayData.day.mintemp_c);
+                    
+                    const card = document.createElement('div');
+                    card.className = `flex flex-col items-center p-2 rounded-xl ${isDay ? dayColors.forecast : nightColors.forecast}`;
+                    card.innerHTML = `
+                        <span class="text-sm font-bold">${dayName}</span>
+                        <span class="text-3xl my-2">${icon}</span>
+                        <span class="text-lg">${tempMax}°/${tempMin}°</span>
+                    `;
+                    forecastContainer.appendChild(card);
+                }
+            }
+
+            function getAqiDescription(aqiIndex) {
+                switch (aqiIndex) {
+                    case 1: return { text: "Buena", color: "bg-green-500", forecastText: "se mantenga buena." };
+                    case 2: return { text: "Moderada", color: "bg-yellow-500", forecastText: "se mantenga moderada." };
+                    case 3: return { text: "Dañina a grupos sensibles", color: "bg-orange-500", forecastText: "continúe siendo dañina para grupos sensibles." };
+                    case 4: return { text: "Dañina", color: "bg-red-500", forecastText: "continúe siendo dañina." };
+                    case 5: return { text: "Muy dañina", color: "bg-purple-500", forecastText: "se mantenga muy dañina." };
+                    case 6: return { text: "Peligrosa", color: "bg-red-800", forecastText: "continúe siendo peligrosa." };
+                    default: return { text: "No disponible", color: "bg-gray-500", forecastText: "no se puede predecir." };
+                }
+            }
+
+            function updateAirQualityUI(aqiData) {
+                if (!aqiData) return;
+                const aqiIndex = aqiData['us-epa-index'];
+                const aqiInfo = getAqiDescription(aqiIndex);
+                
+                aqiValueEl.textContent = `ICA: ${aqiIndex}`;
+                aqiDescriptionEl.textContent = aqiInfo.text;
+                
+                aqiValueEl.className = `text-2xl font-bold p-4 rounded-lg text-white ${aqiInfo.color}`;
+
+                // Agregamos el pronóstico de calidad del aire
+                aqiForecastEl.textContent = `Se espera que los próximos días la calidad del aire ${aqiInfo.forecastText}`;
+            }
+
+            function startRainAnimation(intensity) {
+                rainAnimationContainer.innerHTML = '';
+                const dropsCount = intensity > 1 ? 150 : 50; // Más gotas si la lluvia es fuerte
+                for (let i = 0; i < dropsCount; i++) {
+                    const drop = document.createElement('div');
+                    drop.className = 'drop';
+                    drop.style.left = `${Math.random() * 100}%`;
+                    drop.style.animationDelay = `${Math.random() * 2}s`;
+                    drop.style.animationDuration = `${0.5 + Math.random() * 0.3}s`;
+                    rainAnimationContainer.appendChild(drop);
+                }
+                rainAnimationContainer.classList.add('active');
+            }
+
+            function stopRainAnimation() {
+                rainAnimationContainer.classList.remove('active');
+            }
+
+            function showError(message) {
+                errorMessageDiv.textContent = message;
+                errorMessageDiv.classList.remove('hidden');
+            }
+
+            function hideError() {
+                errorMessageDiv.classList.add('hidden');
+            }
+
+            // --- MANEJADORES DE EVENTOS ---
+
+            // Función para alternar entre pantallas de carga y aplicación
+            function toggleScreens(showLoading) {
+                if (showLoading) {
+                    loadingScreen.classList.remove('hidden');
+                    mainApp.classList.add('hidden');
+                } else {
+                    loadingScreen.classList.add('hidden');
+                    mainApp.classList.remove('hidden');
+                }
+            }
+
+            // Maneja el clic en el botón de "Ver Clima"
+            enterButton.addEventListener('click', async () => {
+                toggleScreens(true);
+                const defaultCity = citySelector.value;
+                await fetchWeatherData(defaultCity);
+                toggleScreens(false);
+            });
+
+            // Maneja el cambio en el selector de ciudad
+            citySelector.addEventListener('change', async () => {
+                const selectedCity = citySelector.value;
+                toggleScreens(true);
+                await fetchWeatherData(selectedCity);
+                toggleScreens(false);
+            });
+
+            // Maneja el clic en el botón de actualizar
+            updateButton.addEventListener('click', async () => {
+                const selectedCity = citySelector.value;
+                toggleScreens(true);
+                await fetchWeatherData(selectedCity);
+                toggleScreens(false);
+            });
+            
+            // Maneja el clic en el botón para ver la calidad del aire
+            airQualityButton.addEventListener('click', () => {
+                airQualityContainer.classList.toggle('hidden');
+            });
+            
+            // Maneja el clic para cerrar la alerta de sismo
+            closeSeismicAlertButton.addEventListener('click', () => {
+                seismicAlertOverlay.style.display = 'none';
+                mainApp.classList.remove('hidden');
+                seismicAlarmSound.pause();
+                seismicAlarmSound.currentTime = 0;
+            });
+            
+            // Maneja el clic para ver los consejos de seguridad
+            showSafetyTipsButton.addEventListener('click', () => {
+                seismicAlertOverlay.style.display = 'none';
+                seismicTipsOverlay.style.display = 'flex';
+                // Llenar la lista de consejos (puede ser estática o cargada)
+                safetyTipsList.innerHTML = `
+                    <li>Aléjate de ventanas y objetos que puedan caer.</li>
+                    <li>Agáchate, cúbrete y agárrate debajo de una mesa o escritorio.</li>
+                    <li>Si estás al aire libre, busca un espacio abierto lejos de edificios y árboles.</li>
+                    <li>No uses ascensores.</li>
+                    <li>Mantén la calma y no corras.</li>
+                `;
+            });
+            
+            // Maneja el clic para cerrar los consejos y volver a la app
+            closeSeismicTipsButton.addEventListener('click', () => {
+                seismicTipsOverlay.style.display = 'none';
+                mainApp.classList.remove('hidden');
+            });
+
+            // --- INICIALIZACIÓN ---
+            // Simular una carga inicial para mostrar la pantalla de bienvenida
+            toggleScreens(false);
+
+            // Verificar sismos cada 10 minutos
+            setInterval(fetchSeismicData, 10 * 60 * 1000);
+            fetchSeismicData(); // Llamada inicial al cargar la página
+        });
+    </script>
+</body>
+</html>
